@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version1/core" level="3" version="1">
+  <model id="glucose_insulin_ogtt_minimal" name="Oral Glucose–Insulin &amp; Caloric Load Minimal Model" timeUnits="minute">
+    <listOfUnitDefinitions>
+      <unitDefinition id="minute">
+        <listOfUnits>
+          <unit kind="second" exponent="1" scale="0" multiplier="60"/>
+        </listOfUnits>
+      </unitDefinition>
+    </listOfUnitDefinitions>
+    <listOfCompartments>
+      <compartment id="gut" name="GI Tract" spatialDimensions="3" size="1" constant="true"/>
+      <compartment id="plasma" name="Plasma Compartment" spatialDimensions="3" size="1" constant="true"/>
+      <compartment id="liver" name="Hepatic Glycogen Pool" spatialDimensions="3" size="1" constant="true"/>
+    </listOfCompartments>
+    <listOfSpecies>
+      <species id="Gut_Glucose" name="Gastric Carbohydrate Load" compartment="gut" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Intestine_Glucose" name="Intestinal Glucose Pool" compartment="gut" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Plasma_Glucose" name="Plasma Glucose" compartment="plasma" initialConcentration="90" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Plasma_Insulin" name="Plasma Insulin" compartment="plasma" initialConcentration="8" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Remote_Insulin_Action" name="Remote Insulin Action (X)" compartment="plasma" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Hepatic_Glycogen_Delta" name="Cumulative Glycogen Storage" compartment="liver" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+    </listOfSpecies>
+    <listOfParameters>
+      <parameter id="k_g_empt" name="Gastric Emptying Rate (1/min)" value="0.025" constant="true"/>
+      <parameter id="k_g_abs" name="Intestinal Glucose Absorption (1/min)" value="0.03" constant="true"/>
+      <parameter id="g_gain" name="Glucose Appearance Gain (mg/dL per g)" value="3.25" constant="true"/>
+      <parameter id="G_basal" name="Basal Plasma Glucose (mg/dL)" value="90" constant="true"/>
+      <parameter id="I_basal" name="Basal Plasma Insulin (uU/mL)" value="8" constant="true"/>
+      <parameter id="k_sec" name="Beta-Cell Insulin Secretion Gain" value="0.048" constant="true"/>
+      <parameter id="k_i_clear" name="Hepatic/Renal Insulin Clearance (1/min)" value="0.048" constant="true"/>
+      <parameter id="p1" name="Glucose Effectiveness (1/min)" value="0.015" constant="true"/>
+      <parameter id="p2" name="Remote Insulin Action Rate (1/min)" value="0.032" constant="true"/>
+      <parameter id="S_I" name="Reference Insulin Sensitivity" value="0.00095" constant="true"/>
+      <parameter id="k_glyc" name="Glycogen Partitioning Factor" value="0.35" constant="true"/>
+      <parameter id="ka_mult" name="Dosage Form Absorption Multiplier" value="1.35" constant="true"/>
+      <parameter id="bioavail" name="Bioavailability Fraction" value="0.98" constant="true"/>
+      <parameter id="plasma_vol_ratio" name="Plasma Volume Ratio" value="1" constant="true"/>
+      <parameter id="clearance_factor" name="Hepatic/Renal Clearance Factor" value="1" constant="true"/>
+      <parameter id="insulin_sens_factor" name="Insulin Sensitivity Factor" value="1" constant="true"/>
+      <parameter id="bmr_ratio" name="BMR Metabolic Ratio" value="1" constant="true"/>
+    </listOfParameters>
+    <listOfReactions>
+      <reaction id="R1_gastric_emptying" name="Gastric Carbohydrate Emptying" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Gut_Glucose" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="Intestine_Glucose" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_g_empt </ci>
+              <ci> ka_mult </ci>
+              <ci> Gut_Glucose </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R2_gi_absorption" name="Intestinal Glucose Transit" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Intestine_Glucose" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_g_abs </ci>
+              <ci> ka_mult </ci>
+              <ci> Intestine_Glucose </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R2b_glucose_appearance" name="Systemic Glucose Appearance" reversible="false" fast="false">
+        <listOfProducts>
+          <speciesReference species="Plasma_Glucose" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Intestine_Glucose"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <apply>
+                <divide/>
+                <apply>
+                  <times/>
+                  <ci> bioavail </ci>
+                  <ci> g_gain </ci>
+                </apply>
+                <ci> plasma_vol_ratio </ci>
+              </apply>
+              <ci> k_g_abs </ci>
+              <ci> ka_mult </ci>
+              <ci> Intestine_Glucose </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R3_insulin_secretion" name="Pancreatic Insulin Secretion" reversible="false" fast="false">
+        <listOfProducts>
+          <speciesReference species="Plasma_Insulin" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Plasma_Glucose"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_sec </ci>
+              <piecewise>
+                <piece>
+                  <apply>
+                    <minus/>
+                    <ci> Plasma_Glucose </ci>
+                    <ci> G_basal </ci>
+                  </apply>
+                  <apply>
+                    <gt/>
+                    <ci> Plasma_Glucose </ci>
+                    <ci> G_basal </ci>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn type="integer"> 0 </cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R4_insulin_clearance" name="Insulin Clearance" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Plasma_Insulin" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_i_clear </ci>
+              <ci> clearance_factor </ci>
+              <piecewise>
+                <piece>
+                  <apply>
+                    <minus/>
+                    <ci> Plasma_Insulin </ci>
+                    <ci> I_basal </ci>
+                  </apply>
+                  <apply>
+                    <gt/>
+                    <ci> Plasma_Insulin </ci>
+                    <ci> I_basal </ci>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn type="integer"> 0 </cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R5_remote_action_rise" name="Insulin Signaling Activation" reversible="false" fast="false">
+        <listOfProducts>
+          <speciesReference species="Remote_Insulin_Action" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Plasma_Insulin"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> p2 </ci>
+              <ci> S_I </ci>
+              <ci> insulin_sens_factor </ci>
+              <piecewise>
+                <piece>
+                  <apply>
+                    <minus/>
+                    <ci> Plasma_Insulin </ci>
+                    <ci> I_basal </ci>
+                  </apply>
+                  <apply>
+                    <gt/>
+                    <ci> Plasma_Insulin </ci>
+                    <ci> I_basal </ci>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn type="integer"> 0 </cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R6_remote_action_decay" name="Insulin Signaling Decay" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Remote_Insulin_Action" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> p2 </ci>
+              <ci> Remote_Insulin_Action </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R7_glucose_disposal" name="Insulin-Mediated Glucose Uptake" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Plasma_Glucose" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Remote_Insulin_Action"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <apply>
+                <plus/>
+                <apply>
+                  <times/>
+                  <ci> p1 </ci>
+                  <ci> bmr_ratio </ci>
+                </apply>
+                <ci> Remote_Insulin_Action </ci>
+              </apply>
+              <apply>
+                <minus/>
+                <ci> Plasma_Glucose </ci>
+                <ci> G_basal </ci>
+              </apply>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R8_glycogen_storage" name="Net Hepatic Glycogen Storage" reversible="false" fast="false">
+        <listOfProducts>
+          <speciesReference species="Hepatic_Glycogen_Delta" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Plasma_Glucose"/>
+          <modifierSpeciesReference species="Remote_Insulin_Action"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_glyc </ci>
+              <apply>
+                <plus/>
+                <apply>
+                  <times/>
+                  <ci> p1 </ci>
+                  <ci> bmr_ratio </ci>
+                </apply>
+                <ci> Remote_Insulin_Action </ci>
+              </apply>
+              <piecewise>
+                <piece>
+                  <apply>
+                    <minus/>
+                    <ci> Plasma_Glucose </ci>
+                    <ci> G_basal </ci>
+                  </apply>
+                  <apply>
+                    <gt/>
+                    <ci> Plasma_Glucose </ci>
+                    <ci> G_basal </ci>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn type="integer"> 0 </cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+    </listOfReactions>
+  </model>
+</sbml>

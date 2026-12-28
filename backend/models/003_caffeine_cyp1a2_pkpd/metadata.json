@@ -1,0 +1,191 @@
+{
+  "id": "003_caffeine_cyp1a2_pkpd",
+  "name": "Bioactive Caffeine CYP1A2 PK\u2013PD & A2A Occupancy",
+  "short_name": "Caffeine CYP1A2 PK\u2013PD",
+  "domain": "Bioactive PK\u2013PD",
+  "tagline": "Couples oral caffeine absorption and hepatic CYP1A2 metabolism into paraxanthine with CNS adenosine A2A receptor occupancy dynamics.",
+  "description": "One-compartment oral pharmacokinetic model with hepatic CYP1A2 biotransformation to active metabolite paraxanthine (82% fractional conversion) and a pharmacodynamic Hill binding rule predicting CNS adenosine A2A receptor antagonism. Supports repeated dosing schedules to visualize accumulation.",
+  "biological_rationale": "Caffeine is rapidly absorbed and cleared primarily via hepatic CYP1A2 to paraxanthine (t\u00bd \u2248 4\u20135 h in healthy adults). Age-related hepatic perfusion decline slows CYP1A2 clearance, prolonging evening adenosine A2A receptor occupancy and altering wakefulness windows under repeated doses.",
+  "sbml_level": "L3V1",
+  "dosing_species": "Gut_Caffeine",
+  "dose_unit": "mg caffeine",
+  "default_dose": 200.0,
+  "dose_min": 25.0,
+  "dose_max": 600.0,
+  "dose_step": 10.0,
+  "default_horizon_min": 720.0,
+  "default_dosage_form": "liquid_drink",
+  "primary_species": "Plasma_Caffeine",
+  "secondary_species": "A2A_Receptor_Occupancy",
+  "species": [
+    {
+      "id": "Plasma_Caffeine",
+      "name": "Plasma Caffeine",
+      "compartment": "plasma",
+      "unit": "mg/L",
+      "initial_value": 0.0,
+      "role": "primary"
+    },
+    {
+      "id": "A2A_Receptor_Occupancy",
+      "name": "CNS A2A Occupancy",
+      "compartment": "brain",
+      "unit": "%",
+      "initial_value": 0.0,
+      "role": "pd"
+    },
+    {
+      "id": "Plasma_Paraxanthine",
+      "name": "Plasma Paraxanthine",
+      "compartment": "plasma",
+      "unit": "mg/L",
+      "initial_value": 0.0,
+      "role": "metabolite"
+    },
+    {
+      "id": "Renal_Excreted",
+      "name": "Renal Excretion",
+      "compartment": "renal",
+      "unit": "mg eq.",
+      "initial_value": 0.0,
+      "role": "clearance"
+    },
+    {
+      "id": "Gut_Caffeine",
+      "name": "Oral Caffeine Load",
+      "compartment": "gut",
+      "unit": "mg",
+      "initial_value": 0.0,
+      "role": "input"
+    }
+  ],
+  "reactions": [
+    {
+      "id": "R1_gi_absorption",
+      "name": "GI Absorption",
+      "equation": "Gut_Caffeine \u2192 \u2205",
+      "rate_law": "k_abs,caf \u00b7 ka_mult \u00b7 [Gut]",
+      "unit": "mg/min"
+    },
+    {
+      "id": "R2_plasma_appearance",
+      "name": "Systemic Appearance",
+      "equation": "\u2205 \u2192 Plasma_Caffeine",
+      "rate_law": "(F / (Vd \u00b7 V_p,r)) \u00b7 k_abs,caf \u00b7 ka_mult \u00b7 [Gut]",
+      "unit": "mg/(L\u00b7min)"
+    },
+    {
+      "id": "R3_cyp1a2_metabolism",
+      "name": "CYP1A2 N3-Demethylation",
+      "equation": "Plasma_Caffeine \u2192 0.82 Paraxanthine",
+      "rate_law": "k_cyp1a2 \u00b7 \u03b1_cl \u00b7 [Caf]",
+      "unit": "mg/(L\u00b7min)"
+    },
+    {
+      "id": "R4_paraxanthine_clearance",
+      "name": "Paraxanthine Clearance",
+      "equation": "Plasma_Paraxanthine \u2192 \u2205",
+      "rate_law": "k_px \u00b7 \u03b1_cl \u00b7 [PX]",
+      "unit": "mg/(L\u00b7min)"
+    },
+    {
+      "id": "R5_renal_excretion",
+      "name": "Renal Excretion",
+      "equation": "\u2205 \u2192 Renal_Excreted",
+      "rate_law": "Vd \u00b7 V_p,r \u00b7 \u03b1_cl \u00b7 (0.18 k_cyp [Caf] + k_px [PX])",
+      "unit": "mg/min"
+    }
+  ],
+  "latex_equations": [
+    "\\frac{d[\\text{Caf}]}{dt} = \\frac{F}{V_d \\cdot V_{p,\\text{ratio}}} k_{\\text{abs}} k_{a,\\text{form}} [\\text{Gut}] - k_{\\text{CYP1A2}} \\cdot \\alpha_{\\text{cl}} \\cdot [\\text{Caf}]",
+    "\\frac{d[\\text{PX}]}{dt} = 0.82\\,k_{\\text{CYP1A2}} \\alpha_{\\text{cl}} [\\text{Caf}] - k_{\\text{px}} \\alpha_{\\text{cl}} [\\text{PX}]",
+    "\\text{Occ}_{A_{2A}}(t) = 100 \\cdot \\frac{[\\text{Caf}](t)}{EC_{50} + [\\text{Caf}](t)}"
+  ],
+  "adjustable_parameters": [
+    {
+      "id": "k_abs_caf",
+      "label": "Absorption Rate (k_abs_caf)",
+      "default": 0.044,
+      "cv": 0.16,
+      "min": 0.01,
+      "max": 0.12
+    },
+    {
+      "id": "Vd_caf",
+      "label": "Volume of Distribution (Vd_caf, L)",
+      "default": 38.5,
+      "cv": 0.12,
+      "min": 20.0,
+      "max": 70.0
+    },
+    {
+      "id": "k_cyp1a2",
+      "label": "CYP1A2 Clearance Rate (k_cyp1a2)",
+      "default": 0.0029,
+      "cv": 0.22,
+      "min": 0.0008,
+      "max": 0.008
+    },
+    {
+      "id": "k_px_clear",
+      "label": "Paraxanthine Clearance (k_px_clear)",
+      "default": 0.0038,
+      "cv": 0.18,
+      "min": 0.001,
+      "max": 0.01
+    },
+    {
+      "id": "EC50_A2A",
+      "label": "A2A Receptor EC50 (mg/L)",
+      "default": 2.0,
+      "cv": 0.15,
+      "min": 0.5,
+      "max": 6.0
+    }
+  ],
+  "benchmark": {
+    "label": "Healthy Adult 200 mg Oral Caffeine PK",
+    "citation": "Blanchard J & Sawers SJA (1983), Eur J Clin Pharmacol 24(1):93\u201398",
+    "species_id": "Plasma_Caffeine",
+    "dose_amount": 200.0,
+    "dosage_form": "liquid_drink",
+    "time_min": [
+      0,
+      15,
+      30,
+      45,
+      60,
+      90,
+      120,
+      180,
+      240,
+      360,
+      480,
+      600,
+      720
+    ],
+    "values": [
+      0.0,
+      2.2,
+      4.1,
+      4.7,
+      4.6,
+      4.2,
+      3.8,
+      3.1,
+      2.5,
+      1.7,
+      1.15,
+      0.78,
+      0.52
+    ],
+    "unit": "mg/L"
+  },
+  "citations": [
+    "Blanchard J & Sawers SJA (1983). The absolute bioavailability of caffeine in man. Eur J Clin Pharmacol 24(1):93\u201398.",
+    "Fredholm BB, B\u00e4ttig K, Holm\u00e9n J, Nehlig A, Zvartau EE (1999). Actions of caffeine in the brain with special reference to factors that contribute to its widespread use. Pharmacol Rev 51(1):83\u2013133.",
+    "Cockcroft DW & Gault MH (1976). Prediction of creatinine clearance from serum creatinine. Nephron 16(1):31\u201341."
+  ],
+  "validation_r2": 0.9726,
+  "validation_rmse": 0.261
+}

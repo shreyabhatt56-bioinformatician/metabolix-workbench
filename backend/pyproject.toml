@@ -1,0 +1,30 @@
+[project]
+name = "metabolix-workbench-backend"
+version = "0.1.0"
+description = "Interactive SBML & COPASI human metabolic, nutritional, and PK-PD in silico validation workbench backend."
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "copasi-basico>=0.93",
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "pydantic>=2.9.0",
+    "python-libsbml>=5.21.0",
+    "python-multipart>=0.0.12",
+    "scipy>=1.14.0",
+    "sqlalchemy>=2.0.35",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+

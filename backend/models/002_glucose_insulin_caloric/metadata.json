@@ -1,0 +1,229 @@
+{
+  "id": "002_glucose_insulin_caloric",
+  "name": "Oral Glucose\u2013Insulin & Caloric Load Minimal Model",
+  "short_name": "Glucose\u2013Insulin (OGTT)",
+  "domain": "Metabolic Modeling",
+  "tagline": "Bergman-inspired minimal oral glucose\u2013insulin model capturing glycemic excursion, beta-cell secretion, insulin sensitivity, and glycogen storage.",
+  "description": "Integrates two-compartment gastrointestinal carbohydrate absorption with a classic Bergman minimal glucose\u2013insulin regulatory loop. User age, BMI, activity level, and fasting state dynamically scale insulin sensitivity, resting metabolic glucose effectiveness, and plasma volume.",
+  "biological_rationale": "Ingested carbohydrates raise plasma glucose, triggering pancreatic beta-cell insulin secretion. Delayed remote insulin action (X) activates GLUT4-mediated muscle/adipose uptake and hepatic glycogen synthesis. Solid meals slow gastric emptying and flatten the glycemic spike relative to liquid solutions.",
+  "sbml_level": "L3V1",
+  "dosing_species": "Gut_Glucose",
+  "dose_unit": "g carbohydrate",
+  "default_dose": 75.0,
+  "dose_min": 10.0,
+  "dose_max": 150.0,
+  "dose_step": 5.0,
+  "default_horizon_min": 240.0,
+  "default_dosage_form": "liquid_drink",
+  "primary_species": "Plasma_Glucose",
+  "secondary_species": "Plasma_Insulin",
+  "species": [
+    {
+      "id": "Plasma_Glucose",
+      "name": "Plasma Glucose",
+      "compartment": "plasma",
+      "unit": "mg/dL",
+      "initial_value": 90.0,
+      "role": "primary"
+    },
+    {
+      "id": "Plasma_Insulin",
+      "name": "Plasma Insulin",
+      "compartment": "plasma",
+      "unit": "\u00b5U/mL",
+      "initial_value": 8.0,
+      "role": "secondary"
+    },
+    {
+      "id": "Hepatic_Glycogen_Delta",
+      "name": "Cumulative Glycogen",
+      "compartment": "liver",
+      "unit": "g eq.",
+      "initial_value": 0.0,
+      "role": "outcome"
+    },
+    {
+      "id": "Remote_Insulin_Action",
+      "name": "Remote Insulin Action",
+      "compartment": "plasma",
+      "unit": "1/min",
+      "initial_value": 0.0,
+      "role": "signaling"
+    },
+    {
+      "id": "Gut_Glucose",
+      "name": "Gastric Carbs",
+      "compartment": "gut",
+      "unit": "g",
+      "initial_value": 0.0,
+      "role": "input"
+    },
+    {
+      "id": "Intestine_Glucose",
+      "name": "Intestinal Glucose",
+      "compartment": "gut",
+      "unit": "g",
+      "initial_value": 0.0,
+      "role": "transit"
+    }
+  ],
+  "reactions": [
+    {
+      "id": "R1_gastric_emptying",
+      "name": "Gastric Emptying",
+      "equation": "Gut_Glucose \u2192 Intestine_Glucose",
+      "rate_law": "k_g,empt \u00b7 ka_mult \u00b7 [Gut]",
+      "unit": "g/min"
+    },
+    {
+      "id": "R2_gi_absorption",
+      "name": "Intestinal Transit",
+      "equation": "Intestine_Glucose \u2192 \u2205",
+      "rate_law": "k_g,abs \u00b7 ka_mult \u00b7 [Int]",
+      "unit": "g/min"
+    },
+    {
+      "id": "R2b_glucose_appearance",
+      "name": "Glucose Appearance",
+      "equation": "\u2205 \u2192 Plasma_Glucose",
+      "rate_law": "(F \u00b7 g_gain / V_p,r) \u00b7 k_g,abs \u00b7 ka_mult \u00b7 [Int]",
+      "unit": "mg/(dL\u00b7min)"
+    },
+    {
+      "id": "R3_insulin_secretion",
+      "name": "Beta-Cell Insulin Secretion",
+      "equation": "\u2205 \u2192 Plasma_Insulin",
+      "rate_law": "k_sec \u00b7 \u0394G",
+      "unit": "\u00b5U/(mL\u00b7min)"
+    },
+    {
+      "id": "R4_insulin_clearance",
+      "name": "Insulin Clearance",
+      "equation": "Plasma_Insulin \u2192 \u2205",
+      "rate_law": "k_i,clear \u00b7 \u03b1_cl \u00b7 \u0394I",
+      "unit": "\u00b5U/(mL\u00b7min)"
+    },
+    {
+      "id": "R5_remote_action_rise",
+      "name": "Insulin Signaling Rise",
+      "equation": "\u2205 \u2192 Remote_Insulin_Action",
+      "rate_law": "p2 \u00b7 S_I \u00b7 \u03b1_ins \u00b7 \u0394I",
+      "unit": "1/min\u00b2"
+    },
+    {
+      "id": "R6_remote_action_decay",
+      "name": "Insulin Signaling Decay",
+      "equation": "Remote_Insulin_Action \u2192 \u2205",
+      "rate_law": "p2 \u00b7 X",
+      "unit": "1/min\u00b2"
+    },
+    {
+      "id": "R7_glucose_disposal",
+      "name": "Glucose Disposal",
+      "equation": "Plasma_Glucose \u2192 \u2205",
+      "rate_law": "(p1 \u00b7 BMR_r + X) \u00b7 (G - G_b)",
+      "unit": "mg/(dL\u00b7min)"
+    },
+    {
+      "id": "R8_glycogen_storage",
+      "name": "Hepatic Glycogen Storage",
+      "equation": "\u2205 \u2192 Hepatic_Glycogen_Delta",
+      "rate_law": "k_glyc \u00b7 (p1 \u00b7 BMR_r + X) \u00b7 \u0394G",
+      "unit": "g/min"
+    }
+  ],
+  "latex_equations": [
+    "\\frac{dG}{dt} = R_a(t, \\text{form}, V_p) - (p_1 \\cdot \\text{BMR}_r + X)\\,(G - G_b)",
+    "\\frac{dI}{dt} = k_{\\text{sec}}\\max(G - G_b, 0) - k_{i,\\text{clear}}\\alpha_{\\text{cl}}\\max(I - I_b, 0)",
+    "\\frac{dX}{dt} = p_2 \\left[S_I \\cdot \\alpha_{\\text{ins}}\\max(I - I_b, 0) - X\\right]"
+  ],
+  "adjustable_parameters": [
+    {
+      "id": "k_g_empt",
+      "label": "Gastric Emptying Rate (k_g_empt)",
+      "default": 0.025,
+      "cv": 0.16,
+      "min": 0.008,
+      "max": 0.06
+    },
+    {
+      "id": "k_g_abs",
+      "label": "Glucose Absorption Rate (k_g_abs)",
+      "default": 0.03,
+      "cv": 0.14,
+      "min": 0.01,
+      "max": 0.08
+    },
+    {
+      "id": "k_sec",
+      "label": "Insulin Secretion Gain (k_sec)",
+      "default": 0.048,
+      "cv": 0.18,
+      "min": 0.015,
+      "max": 0.12
+    },
+    {
+      "id": "p1",
+      "label": "Glucose Effectiveness (p1)",
+      "default": 0.015,
+      "cv": 0.15,
+      "min": 0.005,
+      "max": 0.04
+    },
+    {
+      "id": "S_I",
+      "label": "Insulin Sensitivity (S_I)",
+      "default": 0.00095,
+      "cv": 0.2,
+      "min": 0.0002,
+      "max": 0.003
+    },
+    {
+      "id": "k_i_clear",
+      "label": "Insulin Clearance (k_i_clear)",
+      "default": 0.048,
+      "cv": 0.14,
+      "min": 0.02,
+      "max": 0.1
+    }
+  ],
+  "benchmark": {
+    "label": "Healthy Adult 75 g OGTT Benchmark",
+    "citation": "Dalla Man C, Rizza RA, Cobelli C (2007), IEEE Trans Biomed Eng 54(10):1740\u20131749",
+    "species_id": "Plasma_Glucose",
+    "dose_amount": 75.0,
+    "dosage_form": "liquid_drink",
+    "time_min": [
+      0,
+      15,
+      30,
+      45,
+      60,
+      90,
+      120,
+      150,
+      180,
+      240
+    ],
+    "values": [
+      90,
+      118,
+      148,
+      156,
+      150,
+      128,
+      110,
+      98,
+      92,
+      89
+    ],
+    "unit": "mg/dL"
+  },
+  "citations": [
+    "Bergman RN, Ider YZ, Bowden CR, Cobelli C (1979). Quantitative estimation of insulin sensitivity. Am J Physiol 236(6):E667\u2013E677.",
+    "Dalla Man C, Rizza RA, Cobelli C (2007). Meal simulation model of the glucose-insulin system. IEEE Trans Biomed Eng 54(10):1740\u20131749.",
+    "DeFronzo RA & Tripathy D (2009). Skeletal muscle insulin resistance is the primary defect in type 2 diabetes. Diabetes Care 32(S2):S157\u2013S163."
+  ],
+  "validation_r2": 0.9526,
+  "validation_rmse": 5.438
+}

@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@theme {
+  --color-cream: #f8fbf5;
+  --color-mint: #d9eddb;
+  --color-mint-soft: #edf6ee;
+  --color-forest: #12543b;
+  --color-forest-hover: #0e422e;
+  --color-ink: #163b2c;
+  --color-muted: #5a7266;
+  --color-sage-border: #d5e5d8;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+  }
+}
+
+input[type="range"] {
+  accent-color: #12543b;
+}
+
+.card-surface {
+  background: #ffffff;
+  border: 1px solid #d5e5d8;
+  box-shadow: 0 12px 32px rgba(22, 59, 44, 0.05);
+}
+
+.pill-badge {
+  background: #edf6ee;
+  border: 1px solid #c7decf;
+  color: #12543b;
+}
+
+.katex-display {
+  margin: 0.4rem 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
