@@ -70,7 +70,7 @@ export const CustomLabView: React.FC = () => {
     setUploading(true);
     setError(null);
     try {
-      const res = await fetch('/api/models/003_caffeine_cyp1a2_pkpd/sbml');
+      const res = await fetch(api.getSbmlUrl('003_caffeine_cyp1a2_pkpd'));
       if (!res.ok) throw new Error('Could not fetch sample SBML.');
       const text = await res.text();
       const file = new File([text], 'sample_caffeine_cyp1a2.sbml.xml', { type: 'application/xml' });

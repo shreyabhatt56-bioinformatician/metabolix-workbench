@@ -485,7 +485,8 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <a
-            href={`/api/models/${encodeURIComponent(model.id)}/sbml`}
+            href={api.getSbmlUrl(model.id)}
+            download={`${model.id}.sbml.xml`}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#c7decf] text-xs font-semibold text-[#12543b] hover:bg-[#edf6ee] transition"
           >
             <Download className="w-3.5 h-3.5" />

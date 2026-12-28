@@ -24,7 +24,11 @@ export const App: React.FC = () => {
       .then(([list, health]) => {
         setModels(list);
         if (health) {
-          setEngineInfo(`COPASI ${health.copasi_version} · libSBML ${health.libsbml_version}`);
+          setEngineInfo(
+            health.mode === 'copasi'
+              ? `COPASI ${health.copasi_version} · libSBML ${health.libsbml_version}`
+              : 'In-Browser RK4 Engine · SBML L3V1',
+          );
         }
       })
       .catch((e) => setError(e instanceof Error ? e.message : 'Unable to reach backend API.'))

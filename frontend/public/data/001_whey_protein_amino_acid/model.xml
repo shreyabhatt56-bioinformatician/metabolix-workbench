@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version1/core" level="3" version="1">
+  <model id="whey_protein_aa_kinetics" name="Postprandial Whey Protein &amp; Amino-Acid Kinetics" timeUnits="minute">
+    <listOfUnitDefinitions>
+      <unitDefinition id="minute">
+        <listOfUnits>
+          <unit kind="second" exponent="1" scale="0" multiplier="60"/>
+        </listOfUnits>
+      </unitDefinition>
+    </listOfUnitDefinitions>
+    <listOfCompartments>
+      <compartment id="gut" name="Stomach &amp; GI Lumen" spatialDimensions="3" size="1" constant="true"/>
+      <compartment id="plasma" name="Systemic Plasma Pool" spatialDimensions="3" size="1" constant="true"/>
+      <compartment id="tissue" name="Skeletal Muscle &amp; Liver" spatialDimensions="3" size="1" constant="true"/>
+    </listOfCompartments>
+    <listOfSpecies>
+      <species id="Gut_Protein" name="Gastric Protein Load" compartment="gut" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Intestine_AA" name="Intestinal Free Amino Acids" compartment="gut" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Plasma_EAA" name="Plasma Essential Amino Acids" compartment="plasma" initialConcentration="900" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Plasma_Leucine" name="Plasma Leucine" compartment="plasma" initialConcentration="120" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Muscle_Protein_Accretion" name="Cumulative Muscle Protein Synthesis" compartment="tissue" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Hepatic_Urea" name="Cumulative Hepatic Urea Output" compartment="tissue" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+    </listOfSpecies>
+    <listOfParameters>
+      <parameter id="k_empt" name="Gastric Emptying Rate (1/min)" value="0.021" constant="true"/>
+      <parameter id="k_abs" name="Intestinal AA Absorption Rate (1/min)" value="0.029" constant="true"/>
+      <parameter id="G_leu" name="Leucine Appearance Gain (umol/L per g)" value="31.8" constant="true"/>
+      <parameter id="G_eaa" name="EAA Appearance Gain (umol/L per g)" value="142" constant="true"/>
+      <parameter id="k_clear_leu" name="Leucine Disposal Rate (1/min)" value="0.0225" constant="true"/>
+      <parameter id="k_clear_eaa" name="EAA Disposal Rate (1/min)" value="0.021" constant="true"/>
+      <parameter id="Leu_basal" name="Basal Plasma Leucine (umol/L)" value="120" constant="true"/>
+      <parameter id="EAA_basal" name="Basal Plasma EAA (umol/L)" value="900" constant="true"/>
+      <parameter id="Vmax_mps" name="Max mTORC1 MPS Rate (g/min)" value="0.088" constant="true"/>
+      <parameter id="Km_leu" name="Half-Max Excess Leucine (umol/L)" value="165" constant="true"/>
+      <parameter id="n_hill" name="mTORC1 Hill Coefficient" value="2" constant="true"/>
+      <parameter id="k_urea_conv" name="Hepatic Oxidation Urea Factor" value="0.00018" constant="true"/>
+      <parameter id="ka_mult" name="Dosage Form Absorption Multiplier" value="1.35" constant="true"/>
+      <parameter id="bioavail" name="Bioavailability Fraction" value="0.98" constant="true"/>
+      <parameter id="plasma_vol_ratio" name="Plasma Volume Ratio" value="1" constant="true"/>
+      <parameter id="clearance_factor" name="Hepatic/Renal Clearance Factor" value="1" constant="true"/>
+      <parameter id="anabolic_factor" name="Anabolic/MPS Sensitivity Factor" value="1" constant="true"/>
+    </listOfParameters>
+    <listOfReactions>
+      <reaction id="R1_gastric_emptying" name="Gastric Emptying" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Gut_Protein" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="Intestine_AA" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_empt </ci>
+              <ci> ka_mult </ci>
+              <ci> Gut_Protein </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R2_aa_absorption" name="Intestinal AA Clearance" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Intestine_AA" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_abs </ci>
+              <ci> ka_mult </ci>
+              <ci> Intestine_AA </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R2b_leucine_appearance" name="Systemic Leucine Appearance" reversible="false" fast="false">
+        <listOfProducts>
+          <speciesReference species="Plasma_Leucine" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Intestine_AA"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <apply>
+                <divide/>
+                <apply>
+                  <times/>
+                  <ci> bioavail </ci>
+                  <ci> G_leu </ci>
+                </apply>
+                <ci> plasma_vol_ratio </ci>
+              </apply>
+              <ci> k_abs </ci>
+              <ci> ka_mult </ci>
+              <ci> Intestine_AA </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R2c_eaa_appearance" name="Systemic EAA Appearance" reversible="false" fast="false">
+        <listOfProducts>
+          <speciesReference species="Plasma_EAA" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Intestine_AA"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <apply>
+                <divide/>
+                <apply>
+                  <times/>
+                  <ci> bioavail </ci>
+                  <ci> G_eaa </ci>
+                </apply>
+                <ci> plasma_vol_ratio </ci>
+              </apply>
+              <ci> k_abs </ci>
+              <ci> ka_mult </ci>
+              <ci> Intestine_AA </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R3_mps_mtorc1" name="mTORC1 Muscle Protein Synthesis" reversible="false" fast="false">
+        <listOfProducts>
+          <speciesReference species="Muscle_Protein_Accretion" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Plasma_Leucine"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <divide/>
+              <apply>
+                <times/>
+                <ci> Vmax_mps </ci>
+                <ci> anabolic_factor </ci>
+                <apply>
+                  <power/>
+                  <piecewise>
+                    <piece>
+                      <apply>
+                        <minus/>
+                        <ci> Plasma_Leucine </ci>
+                        <ci> Leu_basal </ci>
+                      </apply>
+                      <apply>
+                        <gt/>
+                        <ci> Plasma_Leucine </ci>
+                        <ci> Leu_basal </ci>
+                      </apply>
+                    </piece>
+                    <otherwise>
+                      <cn type="integer"> 0 </cn>
+                    </otherwise>
+                  </piecewise>
+                  <ci> n_hill </ci>
+                </apply>
+              </apply>
+              <apply>
+                <plus/>
+                <apply>
+                  <power/>
+                  <ci> Km_leu </ci>
+                  <ci> n_hill </ci>
+                </apply>
+                <apply>
+                  <power/>
+                  <piecewise>
+                    <piece>
+                      <apply>
+                        <minus/>
+                        <ci> Plasma_Leucine </ci>
+                        <ci> Leu_basal </ci>
+                      </apply>
+                      <apply>
+                        <gt/>
+                        <ci> Plasma_Leucine </ci>
+                        <ci> Leu_basal </ci>
+                      </apply>
+                    </piece>
+                    <otherwise>
+                      <cn type="integer"> 0 </cn>
+                    </otherwise>
+                  </piecewise>
+                  <ci> n_hill </ci>
+                </apply>
+              </apply>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R4a_leu_clearance" name="Leucine Tissue Uptake &amp; Oxidation" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Plasma_Leucine" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_clear_leu </ci>
+              <ci> clearance_factor </ci>
+              <piecewise>
+                <piece>
+                  <apply>
+                    <minus/>
+                    <ci> Plasma_Leucine </ci>
+                    <ci> Leu_basal </ci>
+                  </apply>
+                  <apply>
+                    <gt/>
+                    <ci> Plasma_Leucine </ci>
+                    <ci> Leu_basal </ci>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn type="integer"> 0 </cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R4b_eaa_clearance" name="EAA Tissue Uptake &amp; Disposal" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Plasma_EAA" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_clear_eaa </ci>
+              <ci> clearance_factor </ci>
+              <piecewise>
+                <piece>
+                  <apply>
+                    <minus/>
+                    <ci> Plasma_EAA </ci>
+                    <ci> EAA_basal </ci>
+                  </apply>
+                  <apply>
+                    <gt/>
+                    <ci> Plasma_EAA </ci>
+                    <ci> EAA_basal </ci>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn type="integer"> 0 </cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R4c_urea_production" name="Hepatic Ureagenesis" reversible="false" fast="false">
+        <listOfProducts>
+          <speciesReference species="Hepatic_Urea" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Plasma_EAA"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_urea_conv </ci>
+              <ci> clearance_factor </ci>
+              <piecewise>
+                <piece>
+                  <apply>
+                    <minus/>
+                    <ci> Plasma_EAA </ci>
+                    <ci> EAA_basal </ci>
+                  </apply>
+                  <apply>
+                    <gt/>
+                    <ci> Plasma_EAA </ci>
+                    <ci> EAA_basal </ci>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn type="integer"> 0 </cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+    </listOfReactions>
+  </model>
+</sbml>
