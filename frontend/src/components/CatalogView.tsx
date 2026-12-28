@@ -1,6 +1,7 @@
 import React from 'react';
 import { Activity, ArrowRight, CheckCircle2, FlaskConical, Layers, Sparkles } from 'lucide-react';
 import type { ModelMetadata } from '../types';
+import { HumanBodyAtlas } from './HumanBodyAtlas';
 
 interface CatalogViewProps {
   models: ModelMetadata[];
@@ -17,78 +18,82 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 }) => {
   return (
     <div className="space-y-8">
-      {/* Hero Banner */}
+      {/* Hero Banner with Full-Body Circulatory Animation */}
       <section
-        className="rounded-3xl border border-[#d5e5d8] p-8 md:p-10 relative overflow-hidden"
+        className="rounded-3xl border border-[#d5e5d8] p-7 md:p-9 relative overflow-hidden"
         style={{
           background:
             'radial-gradient(circle at 86% 24%, #d9eddb 0%, rgba(217,237,219,0) 48%), linear-gradient(125deg, #ffffff 0%, #f8fbf5 60%, #eef7ee 100%)',
         }}
       >
-        <div className="max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 pill-badge rounded-full px-3.5 py-1 text-xs font-semibold tracking-wider uppercase">
-            <Sparkles className="w-3.5 h-3.5" />
-            SBML Level 3 · COPASI (basico) · In Silico Validation
-          </div>
-          <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-[#163b2c] leading-[1.12]">
-            Test doses, matrices &amp; human physiology <span className="text-[#25754e]">before the lab.</span>
-          </h2>
-          <p className="text-[#4a6658] text-base md:text-lg leading-relaxed">
-            An open computational systems biology workbench coupling dosage-form absorption kinetics with
-            SBML/COPASI metabolic networks, physiological priors (age, BMI, lean mass, activity), virtual
-            population uncertainty bands, and local bottleneck sensitivity analysis.
-          </p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            {models[0] && (
+        <div className="grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-8 items-center">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 pill-badge rounded-full px-3.5 py-1 text-xs font-semibold tracking-wider uppercase">
+              <Sparkles className="w-3.5 h-3.5" />
+              SBML Level 3 · COPASI (basico) · In Silico Validation
+            </div>
+            <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-[#163b2c] leading-[1.12]">
+              Test doses, matrices &amp; human physiology <span className="text-[#25754e]">before the lab.</span>
+            </h2>
+            <p className="text-[#4a6658] text-base md:text-lg leading-relaxed">
+              An open computational systems biology workbench coupling dosage-form absorption kinetics with
+              SBML/COPASI metabolic networks, physiological priors (age, BMI, lean mass, activity), virtual
+              population uncertainty bands, and local bottleneck sensitivity analysis.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              {models[0] && (
+                <button
+                  type="button"
+                  onClick={() => onSelectModel(models[0].id, 'preview')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#12543b] hover:bg-[#0e422e] text-white text-sm font-semibold transition shadow-sm cursor-pointer"
+                >
+                  Preview Whey Protein Model
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => onSelectModel(models[0].id, 'preview')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#12543b] hover:bg-[#0e422e] text-white text-sm font-semibold transition shadow-sm cursor-pointer"
+                onClick={onOpenCustomLab}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#edf6ee] text-[#12543b] border border-[#c7decf] text-sm font-semibold transition cursor-pointer"
               >
-                Preview Whey Protein Model
-                <ArrowRight className="w-4 h-4" />
+                <FlaskConical className="w-4 h-4" />
+                Upload Your Own .SBML / .CPS
               </button>
-            )}
-            <button
-              type="button"
-              onClick={onOpenCustomLab}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#edf6ee] text-[#12543b] border border-[#c7decf] text-sm font-semibold transition cursor-pointer"
-            >
-              <FlaskConical className="w-4 h-4" />
-              Upload Your Own .SBML / .CPS
-            </button>
-          </div>
-        </div>
+            </div>
 
-        {/* Highlights strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 pt-6 border-t border-[#d5e5d8]/80">
-          <div className="flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-[#d9eddb] text-[#12543b]">
-              <Layers className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-[#163b2c]">Two-Layer PBPK + SBML</p>
-              <p className="text-xs text-[#5a7266]">Liquid, shake, tablet, solid meal &amp; extended-release kinetics.</p>
+            {/* Highlights strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 pt-6 border-t border-[#d5e5d8]/80">
+              <div className="flex items-start gap-2.5">
+                <div className="p-2 rounded-xl bg-[#d9eddb] text-[#12543b]">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[#163b2c]">Two-Layer PBPK</p>
+                  <p className="text-xs text-[#5a7266]">GI matrix to systemic SBML kinetics.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <div className="p-2 rounded-xl bg-[#d9eddb] text-[#12543b]">
+                  <Activity className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[#163b2c]">Cohort Bands</p>
+                  <p className="text-xs text-[#5a7266]">Monte Carlo 5th–95th %ile variability.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <div className="p-2 rounded-xl bg-[#d9eddb] text-[#12543b]">
+                  <CheckCircle2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[#163b2c]">Benchmark Fit</p>
+                  <p className="text-xs text-[#5a7266]">Human curves with R² &amp; RMSE.</p>
+                </div>
+              </div>
             </div>
           </div>
-          <div className="flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-[#d9eddb] text-[#12543b]">
-              <Activity className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-[#163b2c]">Virtual Cohort Bands</p>
-              <p className="text-xs text-[#5a7266]">Monte Carlo 5th–95th percentile variability &amp; ±5% sensitivity.</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-[#d9eddb] text-[#12543b]">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-[#163b2c]">Clinical Benchmark Fit</p>
-              <p className="text-xs text-[#5a7266]">Validated against published human curves with live R² &amp; RMSE.</p>
-            </div>
-          </div>
+
+          <HumanBodyAtlas mode="hero" className="shadow-sm" />
         </div>
       </section>
 

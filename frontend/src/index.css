@@ -48,3 +48,66 @@ input[type="range"] {
   overflow-y: hidden;
   padding: 0.25rem 0;
 }
+
+@keyframes metabolix-heartbeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.13);
+  }
+  28% {
+    transform: scale(1.02);
+  }
+  42% {
+    transform: scale(1.09);
+  }
+  65% {
+    transform: scale(1);
+  }
+}
+
+@keyframes metabolix-dash-flow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes metabolix-halo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.atlas-heart-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: metabolix-heartbeat 1.25s ease-in-out infinite;
+}
+
+.atlas-heart-fast {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: metabolix-heartbeat 0.58s ease-in-out infinite;
+}
+
+.atlas-dash-arterial {
+  stroke-dasharray: 5 7;
+  animation: metabolix-dash-flow 1.4s linear infinite;
+}
+
+.atlas-dash-venous {
+  stroke-dasharray: 4 8;
+  animation: metabolix-dash-flow 1.8s linear infinite reverse;
+}
+
+.atlas-halo-spin {
+  transform-origin: 180px 300px;
+  animation: metabolix-halo-spin 42s linear infinite;
+}

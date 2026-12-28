@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { Data, Layout } from 'plotly.js-dist-min';
 import {
   Activity,
@@ -7,6 +7,7 @@ import {
   Code2,
   Download,
   GitCompare,
+  HeartPulse,
   Play,
   RefreshCw,
   Sliders,
@@ -24,8 +25,61 @@ import type {
   SimulationRequest,
   SimulationResponse,
 } from '../types';
+import { HumanBodyAtlas, type AtlasReadouts, type OrganActivity } from './HumanBodyAtlas';
 import { KatexBlock } from './KatexBlock';
 import { PlotlyChart } from './PlotlyChart';
+
+function seriesNormAt(
+  series: Record<string, number[]> | undefined,
+  key: string,
+  idx: number,
+  subtractBaseline = false,
+): number {
+  const arr = series?.[key];
+  if (!arr || arr.length === 0) return 0;
+  const base = subtractBaseline ? arr[0] ?? 0 : 0;
+  let maxDelta = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const v = Math.max(0, (arr[i] ?? 0) - base);
+    if (v > maxDelta) maxDelta = v;
+  }
+  if (maxDelta <= 1e-9) return 0;
+  const curr = Math.max(0, (arr[Math.min(idx, arr.length - 1)] ?? 0) - base);
+  return Math.max(0, Math.min(1, curr / maxDelta));
+}
+
+function computeOrganActivityAtIndex(
+  modelId: string,
+  result: SimulationResponse | null,
+  idx: number,
+): OrganActivity {
+  if (!result) {
+    return { gut: 0.45, liver: 0.35, plasma: 0.5, brain: 0.4, muscle: 0.35, kidney: 0.3 };
+  }
+  const s = result.species_series;
+  if (modelId === '001_whey_protein_amino_acid') {
+    const gut = Math.max(seriesNormAt(s, 'Gut_Protein', idx), seriesNormAt(s, 'Intestine_AA', idx));
+    const plasma = seriesNormAt(s, 'Plasma_Leucine', idx, true);
+    const muscle = seriesNormAt(s, 'Muscle_Protein_Accretion', idx);
+    const urea = seriesNormAt(s, 'Hepatic_Urea', idx);
+    return { gut, liver: urea, plasma, brain: 0.25 + 0.35 * plasma, muscle, kidney: urea };
+  }
+  if (modelId === '002_glucose_insulin_caloric') {
+    const gut = Math.max(seriesNormAt(s, 'Gut_Glucose', idx), seriesNormAt(s, 'Intestine_Glucose', idx));
+    const plasma = seriesNormAt(s, 'Plasma_Glucose', idx, true);
+    const liver = seriesNormAt(s, 'Hepatic_Glycogen_Delta', idx);
+    const muscle = seriesNormAt(s, 'Remote_Insulin_Action', idx);
+    return { gut, liver, plasma, brain: 0.35 + 0.55 * plasma, muscle, kidney: 0.2 + 0.3 * plasma };
+  }
+  // 003_caffeine_cyp1a2_pkpd (and fallback)
+  const gut = seriesNormAt(s, 'Gut_Caffeine', idx);
+  const plasma = seriesNormAt(s, 'Plasma_Caffeine', idx);
+  const a2aArr = s['A2A_Receptor_Occupancy'];
+  const brain = a2aArr && a2aArr.length > 0 ? Math.max(0, Math.min(1, (a2aArr[Math.min(idx, a2aArr.length - 1)] ?? 0) / 100)) : 0.2 + 0.5 * plasma;
+  const liver = seriesNormAt(s, 'Plasma_Paraxanthine', idx);
+  const kidney = seriesNormAt(s, 'Renal_Excreted', idx);
+  return { gut, liver, plasma, brain, muscle: 0.2 + 0.35 * plasma, kidney };
+}
 
 interface WorkbenchViewProps {
   model: ModelMetadata;
@@ -73,6 +127,50 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
   const [running, setRunning] = useState<boolean>(false);
   const [comparing, setComparing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [showBodyAtlas, setShowBodyAtlas] = useState<boolean>(true);
+  const [playIdx, setPlayIdx] = useState<number>(0);
+  const [isPlaying, setIsPlaying] = useState<boolean>(Boolean(initialResult));
+  const [playSpeed, setPlaySpeed] = useState<number>(1);
+
+  const totalPoints = result?.time_min.length ?? 0;
+
+  useEffect(() => {
+    if (!isPlaying || totalPoints <= 1 || running || comparing) return;
+    const stepMs = Math.max(25, Math.round(70 / playSpeed));
+    const timer = window.setInterval(() => {
+      setPlayIdx((prev) => {
+        if (prev >= totalPoints - 1) {
+          return 0; // loop smoothly so body circulation stays lively
+        }
+        return prev + 1;
+      });
+    }, stepMs);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, totalPoints, playSpeed, running, comparing]);
+
+  const activeOrganActivity = useMemo(
+    () => computeOrganActivityAtIndex(model.id, result, playIdx),
+    [model.id, result, playIdx],
+  );
+
+  const atlasReadouts = useMemo<AtlasReadouts | undefined>(() => {
+    if (!result || result.time_min.length === 0) return undefined;
+    const safeIdx = Math.min(playIdx, result.time_min.length - 1);
+    const primMeta = model.species.find((s) => s.id === model.primary_species);
+    const primVal = result.species_series[model.primary_species]?.[safeIdx] ?? 0;
+    const secMeta = model.secondary_species
+      ? model.species.find((s) => s.id === model.secondary_species)
+      : undefined;
+    const secVal = secMeta ? result.species_series[secMeta.id]?.[safeIdx] ?? 0 : undefined;
+    return {
+      timeMin: result.time_min[safeIdx] ?? 0,
+      horizonMin: result.time_min[result.time_min.length - 1] ?? horizonMin,
+      primaryLabel: primMeta?.name ?? model.primary_species,
+      primaryValue: `${primVal.toFixed(1)} ${primMeta?.unit ?? ''}`,
+      secondaryLabel: secMeta?.name,
+      secondaryValue: secMeta && secVal !== undefined ? `${secVal.toFixed(1)} ${secMeta.unit}` : undefined,
+    };
+  }, [result, playIdx, model, horizonMin]);
 
   const buildRequest = (overrideForm?: DosageForm): SimulationRequest => ({
     model_id: model.id,
@@ -97,9 +195,12 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
     setRunning(true);
     setError(null);
     setCompareResult(null);
+    setShowBodyAtlas(true);
     try {
       const res = await api.simulate(buildRequest());
       setResult(res);
+      setPlayIdx(0);
+      setIsPlaying(true);
       onRunSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Simulation failed.');
@@ -120,6 +221,8 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
         { ...buildRequest('solid_meal'), run_cohort: false },
       );
       setCompareResult(cmp);
+      setPlayIdx(0);
+      setIsPlaying(true);
       setActiveTab('timecourse');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Comparison failed.');
@@ -261,7 +364,7 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
   }, [result, compareResult, selectedSpecies, activeSpeciesMeta, showBenchmark]);
 
   const timeCourseLayout = useMemo<Partial<Layout>>(() => {
-    const shapes = (result?.dose_times_min ?? [])
+    const doseShapes = (result?.dose_times_min ?? [])
       .filter((dt) => dt > 0)
       .map((dt) => ({
         type: 'line' as const,
@@ -272,6 +375,26 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
         yref: 'paper' as const,
         line: { color: '#5a7266', width: 1, dash: 'dot' as const },
       }));
+
+    const currTime =
+      result && result.time_min.length > 0
+        ? result.time_min[Math.min(playIdx, result.time_min.length - 1)]
+        : null;
+
+    const cursorShape =
+      currTime !== null && showBodyAtlas
+        ? [
+            {
+              type: 'line' as const,
+              x0: currTime,
+              x1: currTime,
+              y0: 0,
+              y1: 1,
+              yref: 'paper' as const,
+              line: { color: '#f59e0b', width: 2, dash: 'solid' as const },
+            },
+          ]
+        : [];
 
     return {
       title: {
@@ -291,10 +414,10 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
         zerolinecolor: '#c7decf',
       },
       legend: { orientation: 'h', y: -0.22 },
-      shapes,
+      shapes: [...doseShapes, ...cursorShape],
       margin: { t: 46, r: 24, b: 72, l: 64 },
     };
-  }, [activeSpeciesMeta, compareResult, result]);
+  }, [activeSpeciesMeta, compareResult, result, playIdx, showBodyAtlas]);
 
   // Reaction Flux Plotly Traces
   const fluxTraces = useMemo<Data[]>(() => {
@@ -760,7 +883,19 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
               </div>
 
               {activeTab === 'timecourse' && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowBodyAtlas((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                      showBodyAtlas
+                        ? 'bg-[#edf6ee] text-[#12543b] border-[#92c6a0]'
+                        : 'bg-white text-[#5a7266] border-[#dce8dd]'
+                    }`}
+                  >
+                    <HeartPulse className="w-3.5 h-3.5" />
+                    Body Atlas
+                  </button>
                   <span className="text-[11px] font-semibold text-[#5a7266]">Species:</span>
                   <select
                     value={selectedSpecies}
@@ -797,7 +932,43 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
                   </div>
                 )}
 
-                <PlotlyChart data={timeCourseTraces} layout={timeCourseLayout} className="w-full h-[410px]" />
+                <div
+                  className={
+                    showBodyAtlas
+                      ? 'grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 items-stretch'
+                      : ''
+                  }
+                >
+                  <div className="min-w-0 flex flex-col justify-center">
+                    <PlotlyChart
+                      data={timeCourseTraces}
+                      layout={timeCourseLayout}
+                      className="w-full h-[430px]"
+                    />
+                  </div>
+                  {showBodyAtlas && (
+                    <HumanBodyAtlas
+                      mode="simulation"
+                      isSimulating={running || comparing}
+                      organActivity={activeOrganActivity}
+                      readouts={atlasReadouts}
+                      isPlaying={isPlaying}
+                      onTogglePlay={() => setIsPlaying((p) => !p)}
+                      onReset={() => {
+                        setPlayIdx(0);
+                        setIsPlaying(true);
+                      }}
+                      progress={totalPoints > 1 ? playIdx / (totalPoints - 1) : 0}
+                      onSeek={(p) => {
+                        if (totalPoints > 1) {
+                          setPlayIdx(Math.round(p * (totalPoints - 1)));
+                        }
+                      }}
+                      speed={playSpeed}
+                      onSpeedChange={setPlaySpeed}
+                    />
+                  )}
+                </div>
 
                 {result?.benchmark_comparison && !compareResult && (
                   <div className="rounded-xl bg-[#fbfdf9] border border-[#e0ede1] p-3.5 text-xs text-[#4a6658] flex flex-wrap justify-between gap-2">
