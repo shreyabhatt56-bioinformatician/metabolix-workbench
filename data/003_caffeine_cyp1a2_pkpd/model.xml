@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version1/core" level="3" version="1">
+  <model id="caffeine_cyp1a2_pkpd" name="Bioactive Caffeine CYP1A2 PK–PD &amp; A2A Occupancy" timeUnits="minute">
+    <listOfUnitDefinitions>
+      <unitDefinition id="minute">
+        <listOfUnits>
+          <unit kind="second" exponent="1" scale="0" multiplier="60"/>
+        </listOfUnits>
+      </unitDefinition>
+    </listOfUnitDefinitions>
+    <listOfCompartments>
+      <compartment id="gut" name="GI Tract" spatialDimensions="3" size="1" constant="true"/>
+      <compartment id="plasma" name="Central Plasma/Vd Pool" spatialDimensions="3" size="1" constant="true"/>
+      <compartment id="renal" name="Renal Excretion" spatialDimensions="3" size="1" constant="true"/>
+      <compartment id="brain" name="CNS Adenosine A2A Receptor" spatialDimensions="3" size="1" constant="true"/>
+    </listOfCompartments>
+    <listOfSpecies>
+      <species id="Gut_Caffeine" name="Oral Caffeine Dose" compartment="gut" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Plasma_Caffeine" name="Plasma Caffeine" compartment="plasma" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Plasma_Paraxanthine" name="Plasma Paraxanthine" compartment="plasma" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Renal_Excreted" name="Cumulative Renal Excretion" compartment="renal" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="A2A_Receptor_Occupancy" name="CNS A2A Occupancy" compartment="brain" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+    </listOfSpecies>
+    <listOfParameters>
+      <parameter id="k_abs_caf" name="Caffeine GI Absorption Rate (1/min)" value="0.044" constant="true"/>
+      <parameter id="Vd_caf" name="Apparent Volume of Distribution (L)" value="38.5" constant="true"/>
+      <parameter id="k_cyp1a2" name="Hepatic CYP1A2 Metabolism (1/min)" value="0.0029" constant="true"/>
+      <parameter id="k_px_clear" name="Paraxanthine Clearance (1/min)" value="0.0038" constant="true"/>
+      <parameter id="EC50_A2A" name="Adenosine A2A EC50 (mg/L)" value="2" constant="true"/>
+      <parameter id="ka_mult" name="Dosage Form Absorption Multiplier" value="1.35" constant="true"/>
+      <parameter id="bioavail" name="Bioavailability Fraction" value="0.98" constant="true"/>
+      <parameter id="plasma_vol_ratio" name="Plasma Volume Ratio" value="1" constant="true"/>
+      <parameter id="clearance_factor" name="Hepatic/Renal Clearance Factor" value="1" constant="true"/>
+    </listOfParameters>
+    <listOfRules>
+      <assignmentRule variable="A2A_Receptor_Occupancy">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <divide/>
+            <apply>
+              <times/>
+              <cn type="integer"> 100 </cn>
+              <piecewise>
+                <piece>
+                  <ci> Plasma_Caffeine </ci>
+                  <apply>
+                    <gt/>
+                    <ci> Plasma_Caffeine </ci>
+                    <cn type="integer"> 0 </cn>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn type="integer"> 0 </cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+            <apply>
+              <plus/>
+              <ci> EC50_A2A </ci>
+              <piecewise>
+                <piece>
+                  <ci> Plasma_Caffeine </ci>
+                  <apply>
+                    <gt/>
+                    <ci> Plasma_Caffeine </ci>
+                    <cn type="integer"> 0 </cn>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn type="integer"> 0 </cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </apply>
+        </math>
+      </assignmentRule>
+    </listOfRules>
+    <listOfReactions>
+      <reaction id="R1_gi_absorption" name="GI Caffeine Absorption" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Gut_Caffeine" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_abs_caf </ci>
+              <ci> ka_mult </ci>
+              <ci> Gut_Caffeine </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R2_plasma_appearance" name="Systemic Caffeine Appearance" reversible="false" fast="false">
+        <listOfProducts>
+          <speciesReference species="Plasma_Caffeine" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Gut_Caffeine"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <apply>
+                <divide/>
+                <ci> bioavail </ci>
+                <apply>
+                  <times/>
+                  <ci> Vd_caf </ci>
+                  <ci> plasma_vol_ratio </ci>
+                </apply>
+              </apply>
+              <ci> k_abs_caf </ci>
+              <ci> ka_mult </ci>
+              <ci> Gut_Caffeine </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R3_cyp1a2_metabolism" name="CYP1A2 N3-Demethylation" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Plasma_Caffeine" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="Plasma_Paraxanthine" stoichiometry="0.82" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_cyp1a2 </ci>
+              <ci> clearance_factor </ci>
+              <ci> Plasma_Caffeine </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R4_paraxanthine_clearance" name="Paraxanthine Clearance" reversible="false" fast="false">
+        <listOfReactants>
+          <speciesReference species="Plasma_Paraxanthine" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_px_clear </ci>
+              <ci> clearance_factor </ci>
+              <ci> Plasma_Paraxanthine </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="R5_renal_excretion" name="Cumulative Renal Excretion" reversible="false" fast="false">
+        <listOfProducts>
+          <speciesReference species="Renal_Excreted" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <listOfModifiers>
+          <modifierSpeciesReference species="Plasma_Caffeine"/>
+          <modifierSpeciesReference species="Plasma_Paraxanthine"/>
+        </listOfModifiers>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> Vd_caf </ci>
+              <ci> plasma_vol_ratio </ci>
+              <apply>
+                <plus/>
+                <apply>
+                  <times/>
+                  <cn> 0.18 </cn>
+                  <ci> k_cyp1a2 </ci>
+                  <ci> clearance_factor </ci>
+                  <ci> Plasma_Caffeine </ci>
+                </apply>
+                <apply>
+                  <times/>
+                  <ci> k_px_clear </ci>
+                  <ci> clearance_factor </ci>
+                  <ci> Plasma_Paraxanthine </ci>
+                </apply>
+              </apply>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+    </listOfReactions>
+  </model>
+</sbml>

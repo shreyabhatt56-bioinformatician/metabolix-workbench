@@ -1,0 +1,226 @@
+{
+  "id": "001_whey_protein_amino_acid",
+  "name": "Postprandial Whey Protein & Amino-Acid Kinetics",
+  "short_name": "Whey Protein / Leucine",
+  "domain": "Precision Nutrition",
+  "tagline": "Simulates gastric emptying, plasma leucine/EAA appearance, mTORC1 muscle protein synthesis, and hepatic ureagenesis across protein doses and forms.",
+  "description": "Two-layer nutritional systems biology model coupling dosage-form-dependent gastrointestinal transit (liquid drink, shake, solid meal, or slow-digesting matrix) to systemic essential amino acid and leucine appearance, Hill-type mTORC1 muscle protein accretion, and age-scaled hepatic oxidation.",
+  "biological_rationale": "Whey protein is rapidly emptied from the stomach and absorbed in the small intestine, generating a sharp plasma leucine spike ('leucine trigger') that activates mTORC1 signaling in skeletal muscle. Advancing age blunts anabolic responsiveness ('anabolic resistance') and lowers hepatic/renal clearance, shifting amino acids toward oxidative disposal (ureagenesis).",
+  "sbml_level": "L3V1",
+  "dosing_species": "Gut_Protein",
+  "dose_unit": "g protein",
+  "default_dose": 30.0,
+  "dose_min": 5.0,
+  "dose_max": 80.0,
+  "dose_step": 1.0,
+  "default_horizon_min": 360.0,
+  "default_dosage_form": "liquid_drink",
+  "primary_species": "Plasma_Leucine",
+  "secondary_species": "Muscle_Protein_Accretion",
+  "species": [
+    {
+      "id": "Plasma_Leucine",
+      "name": "Plasma Leucine",
+      "compartment": "plasma",
+      "unit": "\u00b5mol/L",
+      "initial_value": 120.0,
+      "role": "primary"
+    },
+    {
+      "id": "Plasma_EAA",
+      "name": "Plasma Essential AA",
+      "compartment": "plasma",
+      "unit": "\u00b5mol/L",
+      "initial_value": 900.0,
+      "role": "secondary"
+    },
+    {
+      "id": "Muscle_Protein_Accretion",
+      "name": "Muscle Protein Accretion",
+      "compartment": "tissue",
+      "unit": "g",
+      "initial_value": 0.0,
+      "role": "outcome"
+    },
+    {
+      "id": "Hepatic_Urea",
+      "name": "Hepatic Urea Output",
+      "compartment": "tissue",
+      "unit": "mmol",
+      "initial_value": 0.0,
+      "role": "clearance"
+    },
+    {
+      "id": "Gut_Protein",
+      "name": "Gastric Protein Load",
+      "compartment": "gut",
+      "unit": "g",
+      "initial_value": 0.0,
+      "role": "input"
+    },
+    {
+      "id": "Intestine_AA",
+      "name": "Intestinal Free AA",
+      "compartment": "gut",
+      "unit": "g",
+      "initial_value": 0.0,
+      "role": "transit"
+    }
+  ],
+  "reactions": [
+    {
+      "id": "R1_gastric_emptying",
+      "name": "Gastric Emptying",
+      "equation": "Gut_Protein \u2192 Intestine_AA",
+      "rate_law": "k_empt \u00b7 ka_mult \u00b7 [Gut_Protein]",
+      "unit": "g/min"
+    },
+    {
+      "id": "R2_aa_absorption",
+      "name": "Intestinal AA Absorption",
+      "equation": "Intestine_AA \u2192 \u2205",
+      "rate_law": "k_abs \u00b7 ka_mult \u00b7 [Intestine_AA]",
+      "unit": "g/min"
+    },
+    {
+      "id": "R2b_leucine_appearance",
+      "name": "Systemic Leucine Appearance",
+      "equation": "\u2205 \u2192 Plasma_Leucine",
+      "rate_law": "(F \u00b7 G_leu / V_p,r) \u00b7 k_abs \u00b7 ka_mult \u00b7 [Intestine_AA]",
+      "unit": "\u00b5mol/(L\u00b7min)"
+    },
+    {
+      "id": "R2c_eaa_appearance",
+      "name": "Systemic EAA Appearance",
+      "equation": "\u2205 \u2192 Plasma_EAA",
+      "rate_law": "(F \u00b7 G_eaa / V_p,r) \u00b7 k_abs \u00b7 ka_mult \u00b7 [Intestine_AA]",
+      "unit": "\u00b5mol/(L\u00b7min)"
+    },
+    {
+      "id": "R3_mps_mtorc1",
+      "name": "mTORC1 Muscle Protein Synthesis",
+      "equation": "\u2205 \u2192 Muscle_Protein_Accretion",
+      "rate_law": "Vmax \u00b7 \u03b1_anab \u00b7 \u0394Leu^n / (Km^n + \u0394Leu^n)",
+      "unit": "g/min"
+    },
+    {
+      "id": "R4a_leu_clearance",
+      "name": "Leucine Disposal",
+      "equation": "Plasma_Leucine \u2192 \u2205",
+      "rate_law": "k_clear,leu \u00b7 \u03b1_cl \u00b7 \u0394Leu",
+      "unit": "\u00b5mol/(L\u00b7min)"
+    },
+    {
+      "id": "R4b_eaa_clearance",
+      "name": "EAA Disposal",
+      "equation": "Plasma_EAA \u2192 \u2205",
+      "rate_law": "k_clear,eaa \u00b7 \u03b1_cl \u00b7 \u0394EAA",
+      "unit": "\u00b5mol/(L\u00b7min)"
+    },
+    {
+      "id": "R4c_urea_production",
+      "name": "Hepatic Ureagenesis",
+      "equation": "\u2205 \u2192 Hepatic_Urea",
+      "rate_law": "k_urea \u00b7 \u03b1_cl \u00b7 \u0394EAA",
+      "unit": "mmol/min"
+    }
+  ],
+  "latex_equations": [
+    "\\frac{d[\\text{Gut}]}{dt} = -k_{\\text{empt}} \\cdot k_{a,\\text{form}} \\cdot [\\text{Gut}]",
+    "\\frac{d[\\text{Leu}]}{dt} = \\frac{F \\cdot G_{\\text{leu}}}{V_{p,\\text{ratio}}} k_{\\text{abs}} k_{a,\\text{form}} [\\text{Int}] - k_{\\text{clear,leu}} \\cdot \\alpha_{\\text{cl}} \\cdot \\Delta[\\text{Leu}]",
+    "v_{\\text{MPS}} = V_{\\max,\\text{MPS}} \\cdot \\alpha_{\\text{anab}} \\cdot \\frac{(\\Delta[\\text{Leu}])^{n}}{K_m^{n} + (\\Delta[\\text{Leu}])^{n}}"
+  ],
+  "adjustable_parameters": [
+    {
+      "id": "k_empt",
+      "label": "Gastric Emptying Rate (k_empt)",
+      "default": 0.021,
+      "cv": 0.16,
+      "min": 0.005,
+      "max": 0.06
+    },
+    {
+      "id": "k_abs",
+      "label": "Intestinal Absorption Rate (k_abs)",
+      "default": 0.029,
+      "cv": 0.14,
+      "min": 0.008,
+      "max": 0.08
+    },
+    {
+      "id": "G_leu",
+      "label": "Leucine Appearance Gain (G_leu)",
+      "default": 31.8,
+      "cv": 0.1,
+      "min": 15.0,
+      "max": 50.0
+    },
+    {
+      "id": "k_clear_leu",
+      "label": "Leucine Disposal Rate (k_clear_leu)",
+      "default": 0.0225,
+      "cv": 0.15,
+      "min": 0.008,
+      "max": 0.06
+    },
+    {
+      "id": "Vmax_mps",
+      "label": "Max mTORC1 MPS Rate (Vmax_mps)",
+      "default": 0.088,
+      "cv": 0.16,
+      "min": 0.03,
+      "max": 0.2
+    },
+    {
+      "id": "Km_leu",
+      "label": "mTORC1 Half-Max Leucine (Km_leu)",
+      "default": 165.0,
+      "cv": 0.15,
+      "min": 80.0,
+      "max": 320.0
+    }
+  ],
+  "benchmark": {
+    "label": "Published 30 g Whey Protein Cohort",
+    "citation": "Pennings B et al. (2011), Am J Clin Nutr 93(5):997\u20131005 & Boirie Y et al. (1997), PNAS 94:14930\u201314935",
+    "species_id": "Plasma_Leucine",
+    "dose_amount": 30.0,
+    "dosage_form": "liquid_drink",
+    "time_min": [
+      0,
+      15,
+      30,
+      45,
+      60,
+      90,
+      120,
+      150,
+      180,
+      240,
+      300,
+      360
+    ],
+    "values": [
+      120,
+      165,
+      290,
+      385,
+      415,
+      355,
+      280,
+      225,
+      185,
+      145,
+      128,
+      122
+    ],
+    "unit": "\u00b5mol/L"
+  },
+  "citations": [
+    "Boirie Y et al. (1997). Slow and fast dietary proteins differently modulate postprandial protein accretion. PNAS 94(26):14930\u201314935.",
+    "Pennings B et al. (2011). Whey protein stimulates postprandial muscle protein accretion more effectively than casein and casein hydrolysate in older men. Am J Clin Nutr 93(5):997\u20131005.",
+    "Mifflin MD et al. (1990). A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr 51(2):241\u2013247."
+  ],
+  "validation_r2": 0.9074,
+  "validation_rmse": 31.354
+}
